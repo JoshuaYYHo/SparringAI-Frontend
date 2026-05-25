@@ -16,6 +16,8 @@ import {
     NativeScrollEvent,
     NativeSyntheticEvent,
     PanResponder,
+    Alert,
+    ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
@@ -35,8 +37,11 @@ import {
     Share2,
     Target,
     Award,
+    Trash2,
 } from 'lucide-react-native';
 import { usePullToRefreshMascot, PullToRefreshMascot } from '../../components/common/PullToRefreshMascot';
+import { useApp } from '../../context/AppContext';
+import { deleteVideo } from '../../services/supabase/mainFunctions';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SessionDetail'>;
 
@@ -62,6 +67,8 @@ const getScoreDescription = (score: number): string => {
 
 const SessionDetailScreen: React.FC<Props> = ({ navigation, route }) => {
     const { session } = route.params;
+    const { sessions, setSessions } = useApp();
+    const [isDeleting, setIsDeleting] = useState(false);
     const circle = session.userCircle || null;
     const analysisReady = !!session.analysisText;
 
@@ -153,6 +160,41 @@ const SessionDetailScreen: React.FC<Props> = ({ navigation, route }) => {
             // User cancelled or share failed
         }
     };
+
+    const handleDelete = useCallback(() => {
+        Alert.alert(
+            'Delete Session',
+            'Are you sure you want to delete this sparring session? This action cannot be undone.',
+            [
+                { text: 'Cancel', style: 'cancel' },
+                {
+                    text: 'Delete',
+                    style: 'destructive',
+                    onPress: async () => {
+                        try {
+                            setIsDeleting(true);
+                            await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+                            await deleteVideo(Number(session.id));
+                            
+                            // Remove from context state
+                            setSessions(sessions.filter(s => s.id !== session.id));
+                            
+                            // Success feedback
+                            await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                            
+                            // Go back
+                            navigation.goBack();
+                        } catch (error: any) {
+                            console.error('[SessionDetail] Delete error:', error);
+                            Alert.alert('Error', error.message || 'Failed to delete this session.');
+                        } finally {
+                            setIsDeleting(false);
+                        }
+                    },
+                },
+            ]
+        );
+    }, [session.id, sessions, setSessions, navigation]);
 
     return (
         <View style={styles.root}>
@@ -400,6 +442,23 @@ const SessionDetailScreen: React.FC<Props> = ({ navigation, route }) => {
                                 })()}
                             </>
                         )}
+
+                        {/* Delete Button */}
+                        <TouchableOpacity
+                            style={styles.deleteButton}
+                            onPress={handleDelete}
+                            disabled={isDeleting}
+                            activeOpacity={0.7}
+                        >
+                            {isDeleting ? (
+                                <ActivityIndicator size="small" color={Colors.white} />
+                            ) : (
+                                <>
+                                    <Trash2 size={16} color={Colors.primary.light} />
+                                    <Text style={styles.deleteButtonText}>Delete Session</Text>
+                                </>
+                            )}
+                        </TouchableOpacity>
 
                         <View style={{ height: 40 }} />
                     </View>
@@ -742,6 +801,26 @@ const styles = StyleSheet.create({
         height: '100%',
         borderRadius: 3,
         backgroundColor: Colors.warning,
+    },
+    deleteButton: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: 'rgba(255, 77, 77, 0.08)',
+        borderColor: 'rgba(255, 77, 77, 0.25)',
+        borderWidth: 1,
+        borderRadius: 16,
+        paddingVertical: 14,
+        marginHorizontal: 16,
+        marginTop: 24,
+        marginBottom: 8,
+        gap: 8,
+    },
+    deleteButtonText: {
+        color: Colors.primary.light,
+        fontSize: 15,
+        fontWeight: '600',
+        letterSpacing: 0.3,
     },
 });
 
