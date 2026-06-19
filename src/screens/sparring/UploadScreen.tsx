@@ -1,4 +1,4 @@
-// src/screens/upload/UploadScreen.tsx
+// src/screens/sparring/UploadScreen.tsx
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
     View,
@@ -17,12 +17,11 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import * as ImagePicker from 'expo-image-picker';
-import { RootStackParamList, SparringSession } from '../../types';
-import { Colors } from '../../theme/colors';
-import Button from '../../components/common/Button';
-import { useApp } from '../../context/AppContext';
+import { RootStackParamList } from '@types';
+import { Colors } from '@theme/colors';
+import Button from '@components/common/Button';
 import { ChevronLeft, Image as ImageIcon, Play, Pause } from 'lucide-react-native';
-import { uploadVideo } from '../../services/backend/mainFunctions';
+import { useSessions } from '@hooks/session/useSessions';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEvent } from 'expo';
 
@@ -33,7 +32,7 @@ const VIDEO_H = (SCREEN_W * 9) / 16; // 16:9 aspect ratio
 
 const UploadScreen: React.FC<Props> = ({ navigation, route }) => {
     const insets = useSafeAreaInsets();
-    const { addSession } = useApp();
+    const { uploadSession } = useSessions();
     const videoUri = route.params.videoUri;
     const [title, setTitle] = useState('');
     const [circleStart, setCircleStart] = useState<{x: number, y: number} | null>(null);
@@ -183,27 +182,12 @@ const UploadScreen: React.FC<Props> = ({ navigation, route }) => {
         setUploadProgress(0);
         setUploadStage('Preparing...');
         try {
-            // Send straight to the backend Render server and save to Supabase
-            const videoRecord = await uploadVideo(videoUri, (progress, stage) => {
+            // Send straight to the backend Render server and save to Supabase via useSessions hook
+            const newSession = await uploadSession(videoUri, (progress, stage) => {
                 setUploadProgress(progress);
                 setUploadStage(stage);
             }, title, targetBox);
             
-            // Map the new Record to the App's SparringSession type
-            const newSession: SparringSession = {
-                id: videoRecord.video_id,
-                title: videoRecord.title || 'Sparring Session',
-                date: videoRecord.created_at || new Date().toISOString(),
-                videoUri: videoRecord.video_bucket_url,
-                score: 85, // Adjust this later to extract from AI analysis natively
-                analysisText: videoRecord.ai_analysis,
-                bulletPoints: [
-                    'Review AI analysis text for more detailed feedback.',
-                    'Stance and defense metrics are saved to the database.'
-                ]
-            };
-
-            addSession(newSession);
             navigation.replace('SessionDetail', { session: newSession });
             
         } catch (error: any) {

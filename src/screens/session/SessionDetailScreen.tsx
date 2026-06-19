@@ -24,9 +24,9 @@ import Svg, { Circle } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { RootStackParamList } from '../../types';
-import { Colors } from '../../theme/colors';
-import ScoreBadge from '../../components/common/ScoreBadge';
+import { RootStackParamList } from '@types';
+import { Colors } from '@theme/colors';
+import ScoreBadge from '@components/common/ScoreBadge';
 import {
     ChevronLeft,
     ChevronUp,
@@ -39,9 +39,9 @@ import {
     Award,
     Trash2,
 } from 'lucide-react-native';
-import { usePullToRefreshMascot, PullToRefreshMascot } from '../../components/common/PullToRefreshMascot';
-import { useApp } from '../../context/AppContext';
-import { deleteVideo } from '../../services/supabase/mainFunctions';
+import { usePullToRefreshMascot, PullToRefreshMascot } from '@components/common/PullToRefreshMascot';
+import { useApp } from '@context/AppContext';
+import { useSessions } from '@hooks/session/useSessions';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SessionDetail'>;
 
@@ -67,7 +67,7 @@ const getScoreDescription = (score: number): string => {
 
 const SessionDetailScreen: React.FC<Props> = ({ navigation, route }) => {
     const { session } = route.params;
-    const { sessions, setSessions } = useApp();
+    const { deleteSession } = useSessions();
     const [isDeleting, setIsDeleting] = useState(false);
     const circle = session.userCircle || null;
     const analysisReady = !!session.analysisText;
@@ -77,6 +77,99 @@ const SessionDetailScreen: React.FC<Props> = ({ navigation, route }) => {
             return [];
         }
 
+        const jd = session.jsonDump as any;
+
+        // Check if it's the new nested structure containing "you" and "opponent"
+        if (jd.you && jd.opponent) {
+            const you = jd.you;
+            const opp = jd.opponent;
+            const youStats = you.global_stats || {};
+            const oppStats = opp.global_stats || {};
+
+            const round = (num: any, decimals: number) => {
+                const parsed = Number(num);
+                return isNaN(parsed) ? '-' : parsed.toFixed(decimals);
+            };
+
+            const statsList: Array<{ label: string; you: string; opp: string }> = [
+                {
+                    label: 'Total Punches',
+                    you: Array.isArray(you.punches_identified) ? String(you.punches_identified.length) : '0',
+                    opp: Array.isArray(opp.punches_identified) ? String(opp.punches_identified.length) : '0',
+                },
+                {
+                    label: 'Total Defenses',
+                    you: Array.isArray(you.defensive_moves) ? String(you.defensive_moves.length) : '0',
+                    opp: Array.isArray(opp.defensive_moves) ? String(opp.defensive_moves.length) : '0',
+                },
+                {
+                    label: 'Combinations Thrown',
+                    you: Array.isArray(you.combinations_thrown) ? String(you.combinations_thrown.length) : '0',
+                    opp: Array.isArray(opp.combinations_thrown) ? String(opp.combinations_thrown.length) : '0',
+                },
+            ];
+
+            if (youStats.overall_avg_guard_distance !== undefined || oppStats.overall_avg_guard_distance !== undefined) {
+                statsList.push({
+                    label: 'Avg Guard Distance',
+                    you: youStats.overall_avg_guard_distance !== undefined ? round(youStats.overall_avg_guard_distance, 2) : '-',
+                    opp: oppStats.overall_avg_guard_distance !== undefined ? round(oppStats.overall_avg_guard_distance, 2) : '-',
+                });
+            }
+
+            if (youStats.overall_avg_stance_width !== undefined || oppStats.overall_avg_stance_width !== undefined) {
+                statsList.push({
+                    label: 'Avg Stance Width',
+                    you: youStats.overall_avg_stance_width !== undefined ? round(youStats.overall_avg_stance_width, 2) : '-',
+                    opp: oppStats.overall_avg_stance_width !== undefined ? round(oppStats.overall_avg_stance_width, 2) : '-',
+                });
+            }
+
+            if (youStats.stance_width_consistency_std !== undefined || oppStats.stance_width_consistency_std !== undefined) {
+                statsList.push({
+                    label: 'Stance Consistency (Std)',
+                    you: youStats.stance_width_consistency_std !== undefined ? round(youStats.stance_width_consistency_std, 2) : '-',
+                    opp: oppStats.stance_width_consistency_std !== undefined ? round(oppStats.stance_width_consistency_std, 2) : '-',
+                });
+            }
+
+            if (youStats.proactive_head_movement_index !== undefined || oppStats.proactive_head_movement_index !== undefined) {
+                statsList.push({
+                    label: 'Head Mobility Index',
+                    you: youStats.proactive_head_movement_index !== undefined ? round(youStats.proactive_head_movement_index, 2) : '-',
+                    opp: oppStats.proactive_head_movement_index !== undefined ? round(oppStats.proactive_head_movement_index, 2) : '-',
+                });
+            }
+
+            if (youStats.total_footwork_mobility_px !== undefined || oppStats.total_footwork_mobility_px !== undefined) {
+                statsList.push({
+                    label: 'Footwork Mobility (px)',
+                    you: youStats.total_footwork_mobility_px !== undefined ? round(youStats.total_footwork_mobility_px, 0) : '-',
+                    opp: oppStats.total_footwork_mobility_px !== undefined ? round(oppStats.total_footwork_mobility_px, 0) : '-',
+                });
+            }
+
+            const youColors = you.appearance || {};
+            const oppColors = opp.appearance || {};
+            if (youColors.gloves || oppColors.gloves) {
+                statsList.push({
+                    label: 'Glove Color',
+                    you: youColors.gloves || '-',
+                    opp: oppColors.gloves || '-',
+                });
+            }
+            if (youColors.trunks || oppColors.trunks) {
+                statsList.push({
+                    label: 'Trunks Color',
+                    you: youColors.trunks || '-',
+                    opp: oppColors.trunks || '-',
+                });
+            }
+
+            return statsList;
+        }
+
+        // Fallback to old flat structure
         return Object.entries(session.jsonDump).map(([key, val]) => {
             let youVal = String(val);
             let oppVal = '-';
@@ -174,10 +267,7 @@ const SessionDetailScreen: React.FC<Props> = ({ navigation, route }) => {
                         try {
                             setIsDeleting(true);
                             await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-                            await deleteVideo(Number(session.id));
-                            
-                            // Remove from context state
-                            setSessions(sessions.filter(s => s.id !== session.id));
+                            await deleteSession(Number(session.id));
                             
                             // Success feedback
                             await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -194,7 +284,7 @@ const SessionDetailScreen: React.FC<Props> = ({ navigation, route }) => {
                 },
             ]
         );
-    }, [session.id, sessions, setSessions, navigation]);
+    }, [session.id, deleteSession, navigation]);
 
     return (
         <View style={styles.root}>
@@ -392,26 +482,8 @@ const SessionDetailScreen: React.FC<Props> = ({ navigation, route }) => {
 
                                 {/* ── Improvement Tips Card ────────────── */}
                                 {(() => {
-                                    // Parse improvementTips: handle string, array, or object
-                                    let tips: Record<string, any> | null = null;
-                                    const raw = session.improvementTips;
-                                    console.log('[SessionDetail] session keys:', Object.keys(session));
-                                    console.log('[SessionDetail] improvementTips raw type:', typeof raw, 'value:', JSON.stringify(raw));
-
-                                    if (raw) {
-                                        if (typeof raw === 'string') {
-                                            try { tips = JSON.parse(raw); } catch { tips = null; }
-                                        } else if (Array.isArray(raw)) {
-                                            tips = raw.reduce((acc: Record<string, any>, item, idx) => {
-                                                acc[`tip_${idx + 1}`] = typeof item === 'string' ? item : JSON.stringify(item);
-                                                return acc;
-                                            }, {});
-                                        } else if (typeof raw === 'object') {
-                                            tips = raw as Record<string, any>;
-                                        }
-                                    }
-
-                                    const hasTips = tips && Object.keys(tips).length > 0;
+                                    const tips = session.improvementTips;
+                                    const hasTips = Array.isArray(tips) && tips.length > 0;
 
                                     return (
                                         <View style={styles.card}>
@@ -421,13 +493,13 @@ const SessionDetailScreen: React.FC<Props> = ({ navigation, route }) => {
                                             </View>
                                             {hasTips ? (
                                                 <View style={styles.tipsList}>
-                                                    {Object.entries(tips!).map(([category, tip], i) => (
+                                                    {tips.map((tip, i) => (
                                                         <View key={i} style={styles.tipItem}>
                                                             <Text style={styles.tipCategory}>
-                                                                {category.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())}
+                                                                {tip.title || `Tip ${i + 1}`}
                                                             </Text>
                                                             <Text style={styles.tipText}>
-                                                                {typeof tip === 'string' ? tip : JSON.stringify(tip)}
+                                                                {tip.description || ''}
                                                             </Text>
                                                         </View>
                                                     ))}

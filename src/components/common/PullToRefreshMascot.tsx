@@ -2,7 +2,7 @@ import React, { useRef, useCallback } from 'react';
 import { Animated, StyleSheet, NativeSyntheticEvent, NativeScrollEvent } from 'react-native';
 import { HandMetal } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
-import { Colors } from '../../theme/colors';
+import { Colors } from '@theme/colors';
 
 export function usePullToRefreshMascot(onRefresh?: () => void) {
     const scrollY = useRef(new Animated.Value(0)).current;

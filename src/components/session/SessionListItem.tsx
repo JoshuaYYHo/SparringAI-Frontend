@@ -4,9 +4,9 @@
 import React from 'react';
 import { TouchableOpacity, View, Text, StyleSheet } from 'react-native';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { SparringSession } from '../../types';
-import { Colors } from '../../theme/colors';
-import ScoreBadge from '../common/ScoreBadge';
+import { SparringSession } from '@types';
+import { Colors } from '@theme/colors';
+import ScoreBadge from '@components/common/ScoreBadge';
 import { ChevronRight, Play } from 'lucide-react-native';
 
 interface Props {

@@ -1,5 +1,5 @@
-// src/screens/main/ProfileScreen.tsx
-import React, { useMemo, useCallback, useState, useEffect } from 'react';
+// src/screens/tabs/ProfileScreen.tsx
+import React, { useCallback, useEffect } from 'react';
 import {
     View,
     Text,
@@ -10,19 +10,18 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { RootStackParamList, SparringSession } from '../../types';
-import { Colors } from '../../theme/colors';
-import { useApp } from '../../context/AppContext';
+import { RootStackParamList } from '@types';
+import { Colors } from '@theme/colors';
+import { useApp } from '@context/AppContext';
 import { ArrowLeft, User } from 'lucide-react-native';
-import { supabase } from '../../lib/supabase';
-import { usePullToRefreshMascot, PullToRefreshMascot } from '../../components/common/PullToRefreshMascot';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { usePullToRefreshMascot, PullToRefreshMascot } from '@components/common/PullToRefreshMascot';
+import { useProfile } from '@hooks/profile/useProfile';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Profile'>;
 
 const ProfileScreen: React.FC<Props> = ({ navigation }) => {
     const { user } = useApp();
-    const [profileName, setProfileName] = useState<string>('');
+    const { profileName, fetchProfileName } = useProfile();
 
     const FIGHT_STYLE = "Agile footwork with strong counter-punching. Similar to: Vasyl Lomachenko, Floyd Mayweather, Naoya Inoue.";
 
@@ -33,43 +32,19 @@ const ProfileScreen: React.FC<Props> = ({ navigation }) => {
         { label: 'Strike Accuracy', you: '33%', opp: '34%' },
     ];
 
-    const PROFILE_NAME_CACHE_KEY = '@profile_name_cache';
-
-    // Fetch the user's name from the Supabase Profile table
-    const fetchProfile = async () => {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (!session?.user) return;
-
-        const { data, error } = await supabase
-            .from('Profile')
-            .select('name')
-            .eq('user_id', session.user.id)
-            .single();
-
-        if (data?.name) {
-            setProfileName(data.name);
-            AsyncStorage.setItem(PROFILE_NAME_CACHE_KEY, data.name).catch(() => {});
+    const fetchProfile = useCallback(async () => {
+        if (user?.id) {
+            await fetchProfileName(user.id);
         }
-    };
+    }, [user?.id, fetchProfileName]);
 
     const { scrollY, spinValue, handleScroll } = usePullToRefreshMascot(fetchProfile);
 
     const handleBack = () => navigation.goBack();
 
     useEffect(() => {
-        const loadCache = async () => {
-            try {
-                const cached = await AsyncStorage.getItem(PROFILE_NAME_CACHE_KEY);
-                if (cached) {
-                    setProfileName(cached);
-                }
-            } catch (e) {
-                // ignore cache read errors
-            }
-        };
-        loadCache();
         fetchProfile();
-    }, []);
+    }, [fetchProfile]);
 
     return (
         <View style={styles.container}>

@@ -3,8 +3,8 @@
 
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { Colors } from '../../theme/colors';
-import { Upload, Video } from 'lucide-react-native';
+import { Colors } from '@theme/colors';
+import { Upload } from 'lucide-react-native';
 
 interface Props {
     onUpload: () => void;

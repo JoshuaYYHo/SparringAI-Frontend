@@ -8,7 +8,7 @@ import {
     ViewStyle,
     TextStyle,
 } from 'react-native';
-import { Colors } from '../../theme/colors';
+import { Colors } from '@theme/colors';
 
 type Variant = 'primary' | 'secondary' | 'outline' | 'ghost';
 

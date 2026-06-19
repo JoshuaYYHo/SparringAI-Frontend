@@ -2,8 +2,8 @@
 // Global state context – plan, user, sessions
 
 import React, { createContext, useContext, useState, useCallback } from 'react';
-import { User, UserPlan, SparringSession } from '../types';
-import { FREE_DAILY_UPLOAD_LIMIT } from '../constants';
+import { User, UserPlan, SparringSession } from '@types';
+import { FREE_DAILY_UPLOAD_LIMIT } from '@utils';
 
 interface AppContextType {
     user: User | null;

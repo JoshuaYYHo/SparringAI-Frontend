@@ -1,4 +1,4 @@
-// src/screens/upload/SelectVideoScreen.tsx
+// src/screens/sparring/SelectVideoScreen.tsx
 import React from 'react';
 import {
     View,
@@ -11,9 +11,9 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import * as ImagePicker from 'expo-image-picker';
-import { RootStackParamList } from '../../types';
-import { Colors } from '../../theme/colors';
-import Button from '../../components/common/Button';
+import { RootStackParamList } from '@types';
+import { Colors } from '@theme/colors';
+import Button from '@components/common/Button';
 import { ChevronLeft, Image as ImageIcon } from 'lucide-react-native';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SelectVideo'>;

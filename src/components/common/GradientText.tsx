@@ -3,7 +3,7 @@
 
 import React from 'react';
 import Svg, { Defs, LinearGradient, Stop, Text as SvgText } from 'react-native-svg';
-import { Colors } from '../../theme/colors';
+import { Colors } from '@theme/colors';
 
 interface Props {
     text: string;

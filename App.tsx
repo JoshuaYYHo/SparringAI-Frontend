@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppProvider } from './src/context/AppContext';
+import { ServicesProvider } from './src/context/ServicesProvider';
 import RootNavigator from './src/navigation/RootNavigator';
 
 import * as WebBrowser from 'expo-web-browser';
@@ -14,9 +15,7 @@ WebBrowser.maybeCompleteAuthSession();
 // Supabase Stuff
 import 'react-native-url-polyfill/auto'
 import { useState, useEffect } from 'react'
-import { supabase } from './src/lib/supabase'
-import Auth from './src/components/Auth'
-import { View, Text } from 'react-native'
+import { supabase } from './src/api/supabase'
 import { JwtPayload } from '@supabase/supabase-js'
 
 export default function App() {
@@ -37,10 +36,12 @@ export default function App() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <AppProvider>
-          <StatusBar style="light" />
-          <RootNavigator />
-        </AppProvider>
+        <ServicesProvider>
+          <AppProvider>
+            <StatusBar style="light" />
+            <RootNavigator />
+          </AppProvider>
+        </ServicesProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

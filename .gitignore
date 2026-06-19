@@ -43,3 +43,6 @@ yarn-error.*
 # bare git backups
 backup-repo.git/
 sparring-clean.git/
+
+# architecture guides
+FRONT_ARCHITECT.md

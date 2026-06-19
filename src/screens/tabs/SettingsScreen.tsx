@@ -1,4 +1,4 @@
-// src/screens/main/SettingsScreen.tsx
+// src/screens/tabs/SettingsScreen.tsx
 import React from 'react';
 import {
     View,
@@ -11,10 +11,10 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { RootStackParamList } from '../../types';
-import { Colors } from '../../theme/colors';
-import { useApp } from '../../context/AppContext';
-import { supabase } from '../../lib/supabase';
+import { RootStackParamList } from '@types';
+import { Colors } from '@theme/colors';
+import { useApp } from '@context/AppContext';
+import { useAuth } from '@hooks/auth/useAuth';
 import { ChevronLeft, Crown, LogOut, Bell, Shield } from 'lucide-react-native';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Settings'>;
@@ -47,7 +47,8 @@ const rowStyles = StyleSheet.create({
 });
 
 const SettingsScreen: React.FC<Props> = ({ navigation }) => {
-    const { user, setUser } = useApp();
+    const { user } = useApp();
+    const { signOut } = useAuth();
     const isPremium = user?.plan === 'premium';
     const [notifications, setNotifications] = React.useState(false);
 
@@ -62,13 +63,12 @@ const SettingsScreen: React.FC<Props> = ({ navigation }) => {
                 text: 'Sign Out',
                 style: 'destructive',
                 onPress: async () => {
-                    const { error } = await supabase.auth.signOut();
-                    if (error) {
-                        Alert.alert('Error signing out', error.message);
-                        return;
+                    try {
+                        await signOut();
+                        navigation.replace('Login');
+                    } catch (error: any) {
+                        Alert.alert('Error signing out', error.message || 'An error occurred.');
                     }
-                    setUser(null);
-                    navigation.replace('Login');
                 },
             },
         ]);

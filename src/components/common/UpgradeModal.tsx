@@ -10,7 +10,7 @@ import {
     TouchableOpacity,
     Dimensions,
 } from 'react-native';
-import { Colors } from '../../theme/colors';
+import { Colors } from '@theme/colors';
 import Button from './Button';
 import { Zap, X } from 'lucide-react-native';
 

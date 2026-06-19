@@ -19,7 +19,7 @@ export interface SparringSession {
     title: string;
     analysisText?: string;
     bulletPoints?: string[];
-    improvementTips?: Record<string, any>;
+    improvementTips?: Array<{ title: string; description: string }>;
     jsonDump?: Record<string, any>;
     userCircle?: {           // position/size of the drawn circle overlay
         x: number;

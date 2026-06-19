@@ -11,115 +11,46 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { RootStackParamList, SparringSession } from '../../types';
-import { Colors } from '../../theme/colors';
-import { useApp } from '../../context/AppContext';
-import SessionListItem from '../../components/home/SessionListItem';
-import UploadSection from '../../components/home/UploadSection';
-import Footer from '../../components/navigation/Footer';
-import UpgradeModal from '../../components/common/UpgradeModal';
+import { RootStackParamList, SparringSession } from '@types';
+import { Colors } from '@theme/colors';
+import { useApp } from '@context/AppContext';
+import SessionListItem from '@components/session/SessionListItem';
+import UploadSection from '@components/session/UploadSection';
+import Footer from '@components/layout/Footer';
+import UpgradeModal from '@components/common/UpgradeModal';
 import { Crown } from 'lucide-react-native';
-import { usePullToRefreshMascot, PullToRefreshMascot } from '../../components/common/PullToRefreshMascot';
-import { APP_NAME } from '../../constants';
-import { getAllSessions } from '../../services/supabase/mainFunctions';
+import { usePullToRefreshMascot, PullToRefreshMascot } from '@components/common/PullToRefreshMascot';
+import { APP_NAME } from '@utils';
+import { useSessions } from '@hooks/session/useSessions';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Main'>;
 
 const MainScreen: React.FC<Props> = ({ navigation }) => {
     const {
         user,
-        sessions,
-        setSessions,
         canUploadToday,
         upgradePromptVisible,
         setUpgradePromptVisible,
-        incrementDailyUpload,
     } = useApp();
 
+    const { sessions, fetchSessions } = useSessions();
     const [loading, setLoading] = useState(true);
 
     // Fetch sessions from Supabase on mount
-    const fetchSessions = useCallback(async () => {
+    const loadData = useCallback(async () => {
+        setLoading(true);
         try {
-            setLoading(true);
-            const videos = await getAllSessions();
-
-            const mapped: SparringSession[] = videos.map((v) => {
-                let score = 85;
-                let bulletPoints: string[] | undefined = undefined;
-                const aiAnalysis = v.ai_analysis || '';
-
-                // Use Supabase score column if available, otherwise fall back to regex parsing
-                if (v.score != null) {
-                    score = v.score;
-                } else {
-                    const scoreMatch = aiAnalysis.match(/### Score \*\*You\*\*\s*(\d+)/i);
-                    if (scoreMatch && scoreMatch[1]) {
-                        score = parseInt(scoreMatch[1], 10);
-                    } else {
-                        const genericScoreMatch = aiAnalysis.match(/### Score[\s\S]*?(\d+)/i);
-                        if (genericScoreMatch && genericScoreMatch[1]) {
-                            score = parseInt(genericScoreMatch[1], 10);
-                        }
-                    }
-                }
-
-                // Use Supabase improvement_tips column if available
-                const improvementTips = (v.improvement_tips as Record<string, any>) ?? undefined;
-
-                // Extract bullet points for Areas for Improvement
-                if (improvementTips && typeof improvementTips === 'object') {
-                    // Convert improvement_tips JSON values into bullet strings
-                    const tips = Object.values(improvementTips)
-                        .map(val => typeof val === 'string' ? val : JSON.stringify(val))
-                        .filter(Boolean);
-                    if (tips.length > 0) {
-                        bulletPoints = tips;
-                    }
-                }
-
-                // Fallback: parse bullet points from AI analysis text
-                if (!bulletPoints) {
-                    const areasMatch = aiAnalysis.match(/### Areas for Improvement[\s\S]*?(?=###|$)/i);
-                    if (areasMatch) {
-                        const lines = areasMatch[0].split('\n');
-                        const bullets = lines
-                            .filter(line => line.trim().startsWith('-') || line.trim().startsWith('*'))
-                            .map(line => line.replace(/^[-*]\s*/, '').trim());
-                        if (bullets.length > 0) {
-                            bulletPoints = bullets;
-                        }
-                    }
-                }
-
-                if (!bulletPoints && aiAnalysis) {
-                    bulletPoints = ['Review AI analysis for detailed feedback.'];
-                }
-
-                return {
-                    id: String(v.video_id),
-                    title: v.title || 'Sparring Session',
-                    date: v.created_at || new Date().toISOString(),
-                    videoUri: v.video_bucket_url || '',
-                    score,
-                    analysisText: aiAnalysis || undefined,
-                    bulletPoints,
-                    improvementTips,
-                    jsonDump: v.json_dump ?? undefined,
-                };
-            });
-
-            setSessions(mapped);
+            await fetchSessions();
         } catch (err) {
             console.warn('Failed to load sessions:', err);
         } finally {
             setLoading(false);
         }
-    }, [setSessions]);
+    }, [fetchSessions]);
 
     useEffect(() => {
-        fetchSessions();
-    }, [fetchSessions]);
+        loadData();
+    }, [loadData]);
 
     // Navigation Callbacks
     const handleUploadAttempt = useCallback(() => {

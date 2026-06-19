@@ -7,7 +7,7 @@
 // Auth flow overview:
 //   1. User enters email + password → handleAuthentication()
 //   2. OR user taps "Continue with Google" → handleGoogleSignIn()
-//   3. On success, supabase.auth.onAuthStateChange fires → navigates to Main
+//   3. On success, useAuth triggers auth listener → navigates to Main
 
 import React, { useState } from 'react';
 import {
@@ -24,11 +24,10 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { RootStackParamList } from '../../types';
-import { supabase } from '../../lib/supabase';
-import { Colors } from '../../theme/colors';
-import { signInWithGoogle } from '../../services/supabase/googleAuth';
-import { useSessionGuard } from '../../services/supabase/useSessionGuard';
+import { RootStackParamList } from '@types';
+import { Colors } from '@theme/colors';
+import { useAuth } from '@hooks/auth/useAuth';
+import { useSessionGuard } from '@hooks/auth/useSessionGuard';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Login'>;
 
@@ -40,10 +39,11 @@ export default function LoginScreen({ navigation }: Props) {
     const [loading, setLoading] = useState(false);
     const [isSignUp, setIsSignUp] = useState(false);
 
+    const { signIn, signUp, signInWithGoogle } = useAuth();
+
     // Skip this screen if there is already a session in place
     useSessionGuard(() => navigation.replace('Main'));
 
-    // @TODO refactor this, I don't think this actually works
     // Entry Point for Email/Password Authentication
     async function handleAuthentication() {
         if (!email || !password) {
@@ -53,34 +53,26 @@ export default function LoginScreen({ navigation }: Props) {
 
         setLoading(true);
 
-        if (isSignUp) {
-            const { data: { session }, error } = await supabase.auth.signUp({
-                email,
-                password,
-            });
-
-            if (error) {
-                Alert.alert('Signup Error', error.message);
-            } else if (!session) {
-                Alert.alert('Success', 'Please check your inbox for email verification!');
-                setIsSignUp(false);
+        try {
+            if (isSignUp) {
+                const sessionUser = await signUp(email, password);
+                if (!sessionUser) {
+                    Alert.alert('Success', 'Please check your inbox for email verification!');
+                    setIsSignUp(false);
+                } else {
+                    navigation.replace('Main');
+                }
             } else {
-                navigation.replace('Main');
+                const sessionUser = await signIn(email, password);
+                if (sessionUser) {
+                    navigation.replace('Main');
+                }
             }
-        } else {
-            const { data: { session }, error } = await supabase.auth.signInWithPassword({
-                email,
-                password,
-            });
-
-            if (error) {
-                Alert.alert('Login Error', error.message);
-            } else if (session) {
-                navigation.replace('Main');
-            }
+        } catch (error: any) {
+            Alert.alert(isSignUp ? 'Signup Error' : 'Login Error', error?.message || 'An unexpected error occurred.');
+        } finally {
+            setLoading(false);
         }
-
-        setLoading(false);
     }
 
     // Entry Point for Google Authentication
@@ -88,7 +80,6 @@ export default function LoginScreen({ navigation }: Props) {
         try {
             setLoading(true);
             await signInWithGoogle();
-
         } catch (error: any) {
             Alert.alert('Google Sign-In Error', error?.message || 'An unexpected error occurred.');
         } finally {

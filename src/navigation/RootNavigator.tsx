@@ -12,18 +12,18 @@
 import React from 'react';
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { RootStackParamList } from '../types';
-import { Colors } from '../theme/colors';
+import { RootStackParamList } from '@types';
+import { Colors } from '@theme/colors';
 
 // ── Screen imports ─────────────────────────────────────────────────
-import SplashScreen from '../screens/onboarding/SplashScreen';
-import LoginScreen from '../screens/onboarding/LoginScreen';
-import MainScreen from '../screens/main/MainScreen';
-import SessionDetailScreen from '../screens/session/SessionDetailScreen';
-import SelectVideoScreen from '../screens/upload/SelectVideoScreen';
-import UploadScreen from '../screens/upload/UploadScreen';
-import SettingsScreen from '../screens/main/SettingsScreen';
-import ProfileScreen from '../screens/main/ProfileScreen';
+import SplashScreen from '@screens/auth/SplashScreen';
+import LoginScreen from '@screens/auth/LoginScreen';
+import MainScreen from '@screens/tabs/MainScreen';
+import SessionDetailScreen from '@screens/session/SessionDetailScreen';
+import SelectVideoScreen from '@screens/sparring/SelectVideoScreen';
+import UploadScreen from '@screens/sparring/UploadScreen';
+import SettingsScreen from '@screens/tabs/SettingsScreen';
+import ProfileScreen from '@screens/tabs/ProfileScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 

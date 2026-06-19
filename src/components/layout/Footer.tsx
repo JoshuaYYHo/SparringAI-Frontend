@@ -4,7 +4,7 @@
 import React from 'react';
 import { View, TouchableOpacity, Text, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Colors } from '../../theme/colors';
+import { Colors } from '@theme/colors';
 import { Plus, Settings, User } from 'lucide-react-native';
 
 interface Props {
