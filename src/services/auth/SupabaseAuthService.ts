@@ -1,12 +1,11 @@
 import { supabase } from '@api/supabase';
-import { IAuthService } from './IAuthService';
 import { User } from '@types';
 import * as WebBrowser from 'expo-web-browser';
 import * as QueryParams from 'expo-auth-session/build/QueryParams';
 
 const REDIRECT_URL = 'sparring://google-auth';
 
-export class SupabaseAuthService implements IAuthService {
+export class SupabaseAuthService {
     private mapUser(sbUser: any): User {
         return {
             id: sbUser.id,

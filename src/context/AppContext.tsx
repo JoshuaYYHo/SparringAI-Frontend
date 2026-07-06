@@ -3,7 +3,7 @@
 
 import React, { createContext, useContext, useState, useCallback } from 'react';
 import { User, UserPlan, SparringSession } from '@types';
-import { FREE_DAILY_UPLOAD_LIMIT } from '@utils';
+import { FREE_DAILY_UPLOAD_LIMIT } from '@utils/constants';
 
 interface AppContextType {
     user: User | null;

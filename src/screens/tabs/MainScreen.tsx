@@ -20,7 +20,7 @@ import Footer from '@components/layout/Footer';
 import UpgradeModal from '@components/common/UpgradeModal';
 import { Crown } from 'lucide-react-native';
 import { usePullToRefreshMascot, PullToRefreshMascot } from '@components/common/PullToRefreshMascot';
-import { APP_NAME } from '@utils';
+import { APP_NAME } from '@utils/constants';
 import { useSessions } from '@hooks/session/useSessions';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Main'>;

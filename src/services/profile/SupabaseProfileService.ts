@@ -1,7 +1,6 @@
 import { supabase } from '@api/supabase';
-import { IProfileService } from './IProfileService';
 
-export class SupabaseProfileService implements IProfileService {
+export class SupabaseProfileService {
     async getProfileName(userId: string): Promise<string | null> {
         const { data, error } = await supabase
             .from('Profile')

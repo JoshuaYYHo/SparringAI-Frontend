@@ -20,7 +20,7 @@ import {
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '@types';
 import { Colors } from '@theme/colors';
-import { APP_NAME, APP_CAPTION } from '@utils';
+import { APP_NAME, APP_CAPTION } from '@utils/constants';
 import { ChevronRight } from 'lucide-react-native';
 import { useSessionGuard } from '@hooks/auth/useSessionGuard';
 

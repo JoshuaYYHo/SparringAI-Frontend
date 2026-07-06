@@ -1,15 +1,12 @@
 import React, { createContext, useContext, useMemo } from 'react';
-import { IAuthService } from '@services/auth/IAuthService';
-import { ISessionService } from '@services/session/ISessionService';
-import { IProfileService } from '@services/profile/IProfileService';
 import { SupabaseAuthService } from '@services/auth/SupabaseAuthService';
 import { SupabaseSessionService } from '@services/session/SupabaseSessionService';
 import { SupabaseProfileService } from '@services/profile/SupabaseProfileService';
 
 interface ServicesContextType {
-    auth: IAuthService;
-    session: ISessionService;
-    profile: IProfileService;
+    auth: SupabaseAuthService;
+    session: SupabaseSessionService;
+    profile: SupabaseProfileService;
 }
 
 const ServicesContext = createContext<ServicesContextType | null>(null);

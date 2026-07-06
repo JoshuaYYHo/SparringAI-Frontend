@@ -1,5 +1,4 @@
 import { supabase } from '@api/supabase';
-import { ISessionService } from './ISessionService';
 import { SparringSession } from '@types';
 import { Platform, Dimensions } from 'react-native';
 
@@ -18,7 +17,7 @@ interface VideoSessionDTO {
     Improvement_Tips: Array<{ title: string; description: string }> | null;
 }
 
-export class SupabaseSessionService implements ISessionService {
+export class SupabaseSessionService {
     private mapVideoSession(dto: VideoSessionDTO): SparringSession {
         let score = 85;
         let bulletPoints: string[] | undefined = undefined;
