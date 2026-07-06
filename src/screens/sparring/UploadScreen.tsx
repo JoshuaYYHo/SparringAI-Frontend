@@ -175,7 +175,7 @@ const UploadScreen: React.FC<Props> = ({ navigation, route }) => {
             const maxX_norm = (centerX + size/2) / SCREEN_W;
             const maxY_norm = (centerY + size/2) / VIDEO_H;
             
-            targetBox = [minX_norm, minY_norm, maxX_norm, maxY_norm];
+            targetBox = [minX_norm, minY_norm, maxX_norm, maxY_norm, currentTime];
         }
 
         setIsSaving(true);

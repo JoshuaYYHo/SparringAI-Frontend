@@ -1,7 +1,7 @@
 import { supabase } from '@api/supabase';
 import { ISessionService } from './ISessionService';
 import { SparringSession } from '@types';
-import { Platform } from 'react-native';
+import { Platform, Dimensions } from 'react-native';
 
 const BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL || "https://sparringai-backend.onrender.com";
 const SPARRING_API_KEY = process.env.EXPO_PUBLIC_SPARRING_API_KEY;
@@ -67,6 +67,42 @@ export class SupabaseSessionService implements ISessionService {
             bulletPoints = ['Review AI analysis for detailed feedback.'];
         }
 
+        // Extract user circle from json_dump if present
+        let userCircle: SparringSession['userCircle'] = undefined;
+        if (dto.json_dump && typeof dto.json_dump === 'object') {
+            const jd = dto.json_dump as any;
+            if (jd.user_circle) {
+                const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window');
+                const INFO_BAR_H = 160;
+                const VIDEO_H = SCREEN_H - INFO_BAR_H;
+
+                const x1_norm = jd.user_circle.x1;
+                const y1_norm = jd.user_circle.y1;
+                const x2_norm = jd.user_circle.x2;
+                const y2_norm = jd.user_circle.y2;
+                
+                const x1 = x1_norm * SCREEN_W;
+                const y1 = y1_norm * VIDEO_H;
+                const x2 = x2_norm * SCREEN_W;
+                const y2 = y2_norm * VIDEO_H;
+                
+                const minX = Math.min(x1, x2);
+                const maxX = Math.max(x1, x2);
+                const minY = Math.min(y1, y2);
+                const maxY = Math.max(y1, y2);
+                
+                const size = Math.max(maxX - minX, maxY - minY);
+                const centerX = (minX + maxX) / 2;
+                const centerY = (minY + maxY) / 2;
+                
+                userCircle = {
+                    x: centerX,
+                    y: centerY,
+                    radius: size / 2
+                };
+            }
+        }
+
         return {
             id: String(dto.video_id),
             title: dto.title || 'Sparring Session',
@@ -77,6 +113,7 @@ export class SupabaseSessionService implements ISessionService {
             bulletPoints,
             improvementTips: rawTips ?? undefined,
             jsonDump: dto.json_dump ?? undefined,
+            userCircle,
         };
     }
 
@@ -198,7 +235,7 @@ export class SupabaseSessionService implements ISessionService {
             xhr.addEventListener('timeout', () => reject(new Error('Upload timed out')));
 
             let url = `${BACKEND_URL}/video_upload?confidence_threshold=0.7&user_id=${userId}`;
-            if (targetBox && targetBox.length === 4) {
+            if (targetBox && (targetBox.length === 4 || targetBox.length === 5)) {
                 url += `&user_bbox=${targetBox.join(',')}`;
             }
             xhr.open('POST', url);
@@ -247,10 +284,21 @@ export class SupabaseSessionService implements ISessionService {
         const opponentScore = data.opponent_score ?? null;
         const improvementTips = data.improvement_tips ?? null;
 
+        const extendedAnalysis = {
+            ...raw_analysis,
+            user_circle: (targetBox && (targetBox.length === 4 || targetBox.length === 5)) ? {
+                x1: targetBox[0],
+                y1: targetBox[1],
+                x2: targetBox[2],
+                y2: targetBox[3],
+                timestamp: targetBox[4] !== undefined ? targetBox[4] : 0.0
+            } : null
+        };
+
         const dbPayload: Record<string, any> = {
             user_id: userId,
             title: finalTitle,
-            json_dump: raw_analysis,
+            json_dump: extendedAnalysis,
             video_bucket_url: data.annotated_video_url || publicUrl,
             ai_analysis: ai_commentary,
         };

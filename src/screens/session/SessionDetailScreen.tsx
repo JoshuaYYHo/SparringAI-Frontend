@@ -73,118 +73,66 @@ const SessionDetailScreen: React.FC<Props> = ({ navigation, route }) => {
     const analysisReady = !!session.analysisText;
 
     const displayStats = React.useMemo(() => {
-        if (!session.jsonDump || Object.keys(session.jsonDump).length === 0) {
-            return [];
-        }
-
+        if (!session.jsonDump || Object.keys(session.jsonDump).length === 0) return [];
         const jd = session.jsonDump as any;
 
-        // Check if it's the new nested structure containing "you" and "opponent"
         if (jd.you && jd.opponent) {
-            const you = jd.you;
-            const opp = jd.opponent;
-            const youStats = you.global_stats || {};
-            const oppStats = opp.global_stats || {};
-
-            const round = (num: any, decimals: number) => {
-                const parsed = Number(num);
-                return isNaN(parsed) ? '-' : parsed.toFixed(decimals);
+            const formatVal = (val: any, decimals = 2) => {
+                const num = Number(val);
+                return isNaN(num) ? '-' : num.toFixed(decimals);
             };
 
-            const statsList: Array<{ label: string; you: string; opp: string }> = [
-                {
-                    label: 'Total Punches',
-                    you: Array.isArray(you.punches_identified) ? String(you.punches_identified.length) : '0',
-                    opp: Array.isArray(opp.punches_identified) ? String(opp.punches_identified.length) : '0',
-                },
-                {
-                    label: 'Total Defenses',
-                    you: Array.isArray(you.defensive_moves) ? String(you.defensive_moves.length) : '0',
-                    opp: Array.isArray(opp.defensive_moves) ? String(opp.defensive_moves.length) : '0',
-                },
-                {
-                    label: 'Combinations Thrown',
-                    you: Array.isArray(you.combinations_thrown) ? String(you.combinations_thrown.length) : '0',
-                    opp: Array.isArray(opp.combinations_thrown) ? String(opp.combinations_thrown.length) : '0',
-                },
+            const keys: Array<{ label: string; key?: string; isLength?: boolean; decimals?: number }> = [
+                { label: 'Total Punches', key: 'punches_identified', isLength: true },
+                { label: 'Total Defenses', key: 'defensive_moves', isLength: true },
+                { label: 'Combinations Thrown', key: 'combinations_thrown', isLength: true },
+                { label: 'Avg Guard Distance', key: 'global_stats.overall_avg_guard_distance' },
+                { label: 'Avg Stance Width', key: 'global_stats.overall_avg_stance_width' },
+                { label: 'Stance Consistency (Std)', key: 'global_stats.stance_width_consistency_std' },
+                { label: 'Head Mobility Index', key: 'global_stats.proactive_head_movement_index' },
+                { label: 'Footwork Mobility (px)', key: 'global_stats.total_footwork_mobility_px', decimals: 0 },
+                { label: 'Glove Color', key: 'appearance.gloves' },
+                { label: 'Trunks Color', key: 'appearance.trunks' },
             ];
 
-            if (youStats.overall_avg_guard_distance !== undefined || oppStats.overall_avg_guard_distance !== undefined) {
-                statsList.push({
-                    label: 'Avg Guard Distance',
-                    you: youStats.overall_avg_guard_distance !== undefined ? round(youStats.overall_avg_guard_distance, 2) : '-',
-                    opp: oppStats.overall_avg_guard_distance !== undefined ? round(oppStats.overall_avg_guard_distance, 2) : '-',
-                });
-            }
+            const getNested = (obj: any, path: string) => {
+                return path.split('.').reduce((acc, part) => acc?.[part], obj);
+            };
 
-            if (youStats.overall_avg_stance_width !== undefined || oppStats.overall_avg_stance_width !== undefined) {
-                statsList.push({
-                    label: 'Avg Stance Width',
-                    you: youStats.overall_avg_stance_width !== undefined ? round(youStats.overall_avg_stance_width, 2) : '-',
-                    opp: oppStats.overall_avg_stance_width !== undefined ? round(oppStats.overall_avg_stance_width, 2) : '-',
-                });
-            }
+            return keys
+                .map(({ label, key, isLength, decimals }) => {
+                    const youVal = getNested(jd.you, key!);
+                    const oppVal = getNested(jd.opponent, key!);
 
-            if (youStats.stance_width_consistency_std !== undefined || oppStats.stance_width_consistency_std !== undefined) {
-                statsList.push({
-                    label: 'Stance Consistency (Std)',
-                    you: youStats.stance_width_consistency_std !== undefined ? round(youStats.stance_width_consistency_std, 2) : '-',
-                    opp: oppStats.stance_width_consistency_std !== undefined ? round(oppStats.stance_width_consistency_std, 2) : '-',
-                });
-            }
+                    if (youVal === undefined && oppVal === undefined) return null;
 
-            if (youStats.proactive_head_movement_index !== undefined || oppStats.proactive_head_movement_index !== undefined) {
-                statsList.push({
-                    label: 'Head Mobility Index',
-                    you: youStats.proactive_head_movement_index !== undefined ? round(youStats.proactive_head_movement_index, 2) : '-',
-                    opp: oppStats.proactive_head_movement_index !== undefined ? round(oppStats.proactive_head_movement_index, 2) : '-',
-                });
-            }
+                    const parse = (val: any) => {
+                        if (val === undefined || val === null) return '-';
+                        if (isLength) return String(Array.isArray(val) ? val.length : 0);
+                        if (decimals !== undefined || typeof val === 'number') return formatVal(val, decimals);
+                        return String(val);
+                    };
 
-            if (youStats.total_footwork_mobility_px !== undefined || oppStats.total_footwork_mobility_px !== undefined) {
-                statsList.push({
-                    label: 'Footwork Mobility (px)',
-                    you: youStats.total_footwork_mobility_px !== undefined ? round(youStats.total_footwork_mobility_px, 0) : '-',
-                    opp: oppStats.total_footwork_mobility_px !== undefined ? round(oppStats.total_footwork_mobility_px, 0) : '-',
-                });
-            }
-
-            const youColors = you.appearance || {};
-            const oppColors = opp.appearance || {};
-            if (youColors.gloves || oppColors.gloves) {
-                statsList.push({
-                    label: 'Glove Color',
-                    you: youColors.gloves || '-',
-                    opp: oppColors.gloves || '-',
-                });
-            }
-            if (youColors.trunks || oppColors.trunks) {
-                statsList.push({
-                    label: 'Trunks Color',
-                    you: youColors.trunks || '-',
-                    opp: oppColors.trunks || '-',
-                });
-            }
-
-            return statsList;
+                    return { label, you: parse(youVal), opp: parse(oppVal) };
+                })
+                .filter(Boolean) as Array<{ label: string; you: string; opp: string }>;
         }
 
-        // Fallback to old flat structure
         return Object.entries(session.jsonDump).map(([key, val]) => {
-            let youVal = String(val);
+            let youVal = '-';
             let oppVal = '-';
-
             if (val && typeof val === 'object') {
-                const vObj = val as any;
-                youVal = vObj.you !== undefined ? String(vObj.you) :
-                    (vObj.fighter1 !== undefined ? String(vObj.fighter1) : '-');
-                oppVal = vObj.opp !== undefined ? String(vObj.opp) :
-                    (vObj.opponent !== undefined ? String(vObj.opponent) :
-                        (vObj.fighter2 !== undefined ? String(vObj.fighter2) : '-'));
+                const v = val as any;
+                youVal = String(v.you ?? v.fighter1 ?? '-');
+                oppVal = String(v.opp ?? v.opponent ?? v.fighter2 ?? '-');
+            } else {
+                youVal = String(val ?? '-');
             }
-
-            const label = key.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-            return { label, you: youVal, opp: oppVal };
+            return {
+                label: key.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
+                you: youVal,
+                opp: oppVal,
+            };
         });
     }, [session.jsonDump]);
 
@@ -481,37 +429,30 @@ const SessionDetailScreen: React.FC<Props> = ({ navigation, route }) => {
                                 </View>
 
                                 {/* ── Improvement Tips Card ────────────── */}
-                                {(() => {
-                                    const tips = session.improvementTips;
-                                    const hasTips = Array.isArray(tips) && tips.length > 0;
-
-                                    return (
-                                        <View style={styles.card}>
-                                            <View style={styles.cardHeader}>
-                                                <Target size={18} color={Colors.primary.default} />
-                                                <Text style={styles.cardTitle}>Areas to Improve</Text>
-                                            </View>
-                                            {hasTips ? (
-                                                <View style={styles.tipsList}>
-                                                    {tips.map((tip, i) => (
-                                                        <View key={i} style={styles.tipItem}>
-                                                            <Text style={styles.tipCategory}>
-                                                                {tip.title || `Tip ${i + 1}`}
-                                                            </Text>
-                                                            <Text style={styles.tipText}>
-                                                                {tip.description || ''}
-                                                            </Text>
-                                                        </View>
-                                                    ))}
+                                <View style={styles.card}>
+                                    <View style={styles.cardHeader}>
+                                        <Target size={18} color={Colors.primary.default} />
+                                        <Text style={styles.cardTitle}>Areas to Improve</Text>
+                                    </View>
+                                    {Array.isArray(session.improvementTips) && session.improvementTips.length > 0 ? (
+                                        <View style={styles.tipsList}>
+                                            {session.improvementTips.map((tip, i) => (
+                                                <View key={i} style={styles.tipItem}>
+                                                    <Text style={styles.tipCategory}>
+                                                        {tip.title || `Tip ${i + 1}`}
+                                                    </Text>
+                                                    <Text style={styles.tipText}>
+                                                        {tip.description || ''}
+                                                    </Text>
                                                 </View>
-                                            ) : (
-                                                <Text style={styles.analysisText}>
-                                                    No improvement tips available for this session yet.
-                                                </Text>
-                                            )}
+                                            ))}
                                         </View>
-                                    );
-                                })()}
+                                    ) : (
+                                        <Text style={styles.analysisText}>
+                                            No improvement tips available for this session yet.
+                                        </Text>
+                                    )}
+                                </View>
                             </>
                         )}
 
@@ -547,25 +488,7 @@ const styles = StyleSheet.create({
     scroll: { flex: 1 },
     scrollContent: { flexGrow: 1, position: 'relative' },
 
-    // Ghosts
-    topGhostWrapper: {
-        position: 'absolute',
-        top: -60,
-        left: 0,
-        right: 0,
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 5,
-    },
-    bottomGhostWrapper: {
-        position: 'absolute',
-        bottom: -90,
-        left: 0,
-        right: 0,
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 5,
-    },
+
 
     // ── Hero ──────────────────────────────────────────────────
     heroSection: {
@@ -622,7 +545,6 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
     },
 
-    // Gradient at bottom of video
     videoGradient: {
         position: 'absolute',
         bottom: 0,
@@ -630,8 +552,6 @@ const styles = StyleSheet.create({
         right: 0,
         height: 80,
         backgroundColor: 'transparent',
-        // Simulated gradient via shadow
-        borderTopWidth: 0,
     },
 
     // ── Info Bar ──────────────────────────────────────────────
