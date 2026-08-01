@@ -17,6 +17,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import * as ImagePicker from 'expo-image-picker';
+import * as Haptics from 'expo-haptics';
+import Svg, { Circle as SvgCircle, Mask, Rect } from 'react-native-svg';
 import { RootStackParamList } from '@types';
 import { Colors } from '@theme/colors';
 import Button from '@components/common/Button';
@@ -48,6 +50,7 @@ const UploadScreen: React.FC<Props> = ({ navigation, route }) => {
         PanResponder.create({
             onStartShouldSetPanResponder: () => true,
             onPanResponderGrant: (evt) => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 const { locationX, locationY } = evt.nativeEvent;
                 setCircleStart({ x: locationX, y: locationY });
                 setCircleCurrent({ x: locationX, y: locationY });
@@ -56,7 +59,9 @@ const UploadScreen: React.FC<Props> = ({ navigation, route }) => {
                 const { locationX, locationY } = evt.nativeEvent;
                 setCircleCurrent({ x: locationX, y: locationY });
             },
-            onPanResponderRelease: () => {},
+            onPanResponderRelease: () => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+            },
         })
     ).current;
 
@@ -206,31 +211,27 @@ const UploadScreen: React.FC<Props> = ({ navigation, route }) => {
         const y1 = circleStart.y;
         const x2 = circleCurrent.x;
         const y2 = circleCurrent.y;
-        
+
         const minX = Math.min(x1, x2);
         const maxX = Math.max(x1, x2);
         const minY = Math.min(y1, y2);
         const maxY = Math.max(y1, y2);
-        
+
         const size = Math.max(maxX - minX, maxY - minY);
         const centerX = (minX + maxX) / 2;
         const centerY = (minY + maxY) / 2;
+        const radius = size / 2;
 
+        // Dim everything outside the circle so it's obvious who's selected.
         return (
-            <View
-                style={{
-                    position: 'absolute',
-                    left: centerX - size / 2,
-                    top: centerY - size / 2,
-                    width: size,
-                    height: size,
-                    borderRadius: size / 2,
-                    borderWidth: 2,
-                    borderColor: Colors.primary.default,
-                    backgroundColor: 'rgba(255, 0, 0, 0.1)',
-                }}
-                pointerEvents="none"
-            />
+            <Svg width={SCREEN_W} height={VIDEO_H} style={StyleSheet.absoluteFillObject} pointerEvents="none">
+                <Mask id="spotlight">
+                    <Rect x={0} y={0} width={SCREEN_W} height={VIDEO_H} fill="white" />
+                    <SvgCircle cx={centerX} cy={centerY} r={radius} fill="black" />
+                </Mask>
+                <Rect x={0} y={0} width={SCREEN_W} height={VIDEO_H} fill="rgba(0,0,0,0.55)" mask="url(#spotlight)" />
+                <SvgCircle cx={centerX} cy={centerY} r={radius} stroke={Colors.primary.default} strokeWidth={2} fill="none" />
+            </Svg>
         );
     };
 
@@ -267,13 +268,20 @@ const UploadScreen: React.FC<Props> = ({ navigation, route }) => {
                             <VideoView
                                 player={player}
                                 style={StyleSheet.absoluteFillObject}
-                                contentFit="cover"
+                                contentFit="contain"
                                 nativeControls={false}
                             />
-                            <View 
+                            <View
                                 style={StyleSheet.absoluteFillObject}
                                 {...panResponder.panHandlers}
                             >
+                                {!circleStart && (
+                                    <View style={styles.hintOverlay} pointerEvents="none">
+                                        <View style={styles.hintPill}>
+                                            <Text style={styles.hintText}>Tap and drag to circle yourself</Text>
+                                        </View>
+                                    </View>
+                                )}
                                 {renderCircle()}
                             </View>
                         </View>
@@ -438,6 +446,22 @@ const styles = StyleSheet.create({
         width: SCREEN_W,
         height: VIDEO_H,
         backgroundColor: '#0D0D0D',
+    },
+    hintOverlay: {
+        ...StyleSheet.absoluteFillObject,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    hintPill: {
+        backgroundColor: 'rgba(0,0,0,0.6)',
+        borderRadius: 20,
+        paddingHorizontal: 16,
+        paddingVertical: 8,
+    },
+    hintText: {
+        color: Colors.white,
+        fontSize: 13,
+        fontWeight: '600',
     },
     // Scrub controls
     scrubContainer: {

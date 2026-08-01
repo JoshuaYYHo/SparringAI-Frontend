@@ -14,7 +14,22 @@ import * as ImagePicker from 'expo-image-picker';
 import { RootStackParamList } from '@types';
 import { Colors } from '@theme/colors';
 import Button from '@components/common/Button';
-import { ChevronLeft, Image as ImageIcon } from 'lucide-react-native';
+import { ChevronLeft, Image as ImageIcon, RectangleHorizontal, MoveDown, Gauge } from 'lucide-react-native';
+
+const FILMING_TIPS = [
+    {
+        icon: RectangleHorizontal,
+        text: 'Film horizontally (landscape), like a YouTube video',
+    },
+    {
+        icon: Gauge,
+        text: 'Keep the camera steady — brace it or mount it, don’t handhold if you can help it',
+    },
+    {
+        icon: MoveDown,
+        text: 'Shoot from a slight top-down angle so both fighters stay separated in frame — this is what our tracking needs to lock onto each fighter accurately',
+    },
+];
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SelectVideo'>;
 
@@ -57,6 +72,19 @@ const SelectVideoScreen: React.FC<Props> = ({ navigation }) => {
                     </View>
                     <Text style={styles.emptyTitle}>Select a Video</Text>
                     <Text style={styles.emptySub}>Pick a sparring video from your camera roll to get an AI analysis.</Text>
+
+                    <View style={styles.tipsCard}>
+                        <Text style={styles.tipsTitle}>For the most accurate analysis</Text>
+                        {FILMING_TIPS.map(({ icon: Icon, text }, i) => (
+                            <View key={i} style={styles.tipRow}>
+                                <View style={styles.tipIconCircle}>
+                                    <Icon size={16} color={Colors.primary.default} />
+                                </View>
+                                <Text style={styles.tipText}>{text}</Text>
+                            </View>
+                        ))}
+                    </View>
+
                     <Button
                         label="Choose Video"
                         onPress={handlePickVideo}
@@ -112,6 +140,42 @@ const styles = StyleSheet.create({
     },
     pickBtn: {
         minWidth: 200,
+    },
+    tipsCard: {
+        width: '100%',
+        backgroundColor: Colors.dark.card,
+        borderWidth: 1,
+        borderColor: Colors.dark.border,
+        borderRadius: 16,
+        padding: 16,
+        marginBottom: 24,
+    },
+    tipsTitle: {
+        color: Colors.text.primary,
+        fontSize: 14,
+        fontWeight: '700',
+        marginBottom: 12,
+    },
+    tipRow: {
+        flexDirection: 'row',
+        alignItems: 'flex-start',
+        gap: 10,
+        marginBottom: 10,
+    },
+    tipIconCircle: {
+        width: 28,
+        height: 28,
+        borderRadius: 14,
+        backgroundColor: 'rgba(255,0,0,0.1)',
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginTop: 1,
+    },
+    tipText: {
+        flex: 1,
+        color: Colors.text.secondary,
+        fontSize: 13,
+        lineHeight: 18,
     },
 });
 
